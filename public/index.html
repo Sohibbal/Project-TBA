@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <!-- Metadata dasar -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="./assets/img/iconn.png" type="image/gif">
+    <title>BOT SEARCH</title>
+
+    <!-- CSS eksternal -->
+    <link rel="stylesheet" href="./assets/bootsrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="./assets/css/animate.min.css">
+    <link rel="stylesheet" href="./assets/plyr/plyr.css">
+    <link rel="stylesheet" href="./assets/css/main.min.css">
+    <link rel="stylesheet" href="./assets/main.css">
+
+    <!-- Gaya tambahan -->
+    <style>
+        .custom-font {
+            font-family: 'Arial', sans-serif; /* Mengatur font kustom */
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Kontainer utama -->
+    <div id="appStyle" class="container my-5">
+
+        <!-- Header -->
+        <div class="text-center header mb-4">
+            <h1 class="text-muted fw-bold my-4 mb-6 ">
+                <!-- Ikon robot -->
+                <span class="text-muted">
+                    <i class="fa-solid fa-robot fa-2x" style="color: rgba(49,84,115,255)"></i>
+                </span>
+                <!-- Teks judul -->
+                <span class="text-white fw-bold">SEARCH</span>
+            </h1>
+        </div>
+
+        <!-- Input untuk pencarian -->
+        <div class="row p-4">
+            <div class="col-lg-6 mx-auto">
+                <div class="mb-3 seacrch">
+                    <!-- Input karakter untuk pencarian -->
+                    <input type="text" class="form-control border-0 shadow-sm rounded" id="kata" maxlength="1" placeholder="Masukkan Karakter...">
+                    <span class="search-icon">
+                        <i class="fa-solid fa-magnifying-glass" style="color: rgba(49,84,115,255)"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Area hasil pencarian -->
+        <div class="row p-3">
+            <div class="col-lg-7 mx-auto">
+                <div class="result-search animate__animated">
+                    <!-- Hasil kata -->
+                    <div class="mb-3 p-3">
+                        <h6 class="fw-bold">
+                            <span class="text-muted">
+                                <i class="fa-solid fa-pen fa-2x"></i>
+                            </span>
+                            <span class="text-muted" style="font-size: 20px;">Kata</span>
+                        </h6>
+                        <div class="card shadow">
+                            <div id="words" class="card-body p-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Hasil kalimat -->
+                    <div id="sentenceStyle" class="mb-3 p-3 animate__animated d-none">
+                        <h6 class="fw-bold">
+                            <span class="text-muted">
+                                <i class="fa-solid fa-pen-to-square fa-2x"></i>
+                            </span>
+                            <span class="text-muted" style="font-size: 20px;">Kalimat</span>
+                        </h6>
+                        <div class="card shadow">
+                            <div id="sentences" class="card-body p-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- Informasi tambahan -->
+                    <div class="mb-3 animate__animated" id="information"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript eksternal -->
+    <script src="./assets/bootsrap/js/bootstrap.min.js"></script>
+    <script src="./assets/plyr/plyr.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+
+    <!-- Logika aplikasi dengan Socket.IO -->
+    <script>
+        const socket = io();
+
+        const inputCharacter = document.querySelector('#kata');
+        const appStyle = document.querySelector('#appStyle');
+        const resultStyle = document.querySelector('.result-search');
+
+        const boxWord = document.querySelector('#words');
+        const boxSentenceStyle = document.querySelector('#sentenceStyle');
+        const boxSentence = document.querySelector('#sentences');
+        const boxInformation = document.querySelector('#information');
+
+        // Event listener untuk input
+        inputCharacter.addEventListener('input', () => {
+            let char = inputCharacter.value.toLowerCase();
+
+            if (char !== '') {
+                // Kirim karakter ke server
+                socket.emit('word', char);
+
+                // Atur animasi saat pencarian berlangsung
+                boxSentenceStyle.classList.remove('animate__fadeOutDown');
+                resultStyle.classList.remove('animate__fadeOutDown');
+                appStyle.classList.add('searching');
+                resultStyle.classList.add('animate__fadeInUp');
+            } else {
+                // Reset animasi jika input kosong
+                appStyle.classList.remove('animate__fadeInUp');
+                resultStyle.classList.add('animate__fadeOutDown');
+                boxSentenceStyle.classList.add('animate__fadeOutDown');
+                setTimeout(() => {
+                    appStyle.classList.remove('searching');
+                    boxSentenceStyle.classList.add('d-none');
+                }, 200);
+            }
+        });
+
+        // Fungsi untuk menangani data kata
+        const kalimat = (char, word, element) => {
+            let data = { char, word };
+
+            // Tambahkan efek aktif pada tombol
+            let btnWord = document.querySelectorAll('.btn-word');
+
+            btnWord.forEach(element => {
+                element.addEventListener('click', () => {
+                    btnWord.forEach(e => e.classList.remove('active'));
+                    element.classList.add('active');
+                });
+            });
+
+            // Kirim data ke server
+            socket.emit('sentence', data);
+
+            boxSentenceStyle.classList.remove('d-none');
+            boxSentenceStyle.classList.add('animate__fadeInUp');
+            boxInformation.classList.remove('animate__fadeInUp');
+        };
+
+        // Fungsi untuk menangani data informasi
+        const informasi = (char, word, sentence, element) => {
+            let data = { char, word, sentence };
+
+            let btnWord = document.querySelectorAll('.btn-sentence');
+
+            btnWord.forEach(element => {
+                element.addEventListener('click', () => {
+                    btnWord.forEach(e => e.classList.remove('active'));
+                    element.classList.add('active');
+                });
+            });
+
+            socket.emit('information', data);
+            boxInformation.classList.add('animate__fadeInUp');
+        };
+
+        // Handler untuk data dari server
+        socket.on('word', (data) => {
+            let isiword = '';
+
+            data.word.forEach(element => {
+                isiword += `
+                    <button type="button" onclick="kalimat('${data.char}', '${element}', this)" class="btn btn-word btn-outline-success m-1">${element}</button>
+                `;
+            });
+
+            boxWord.innerHTML = isiword;
+            boxSentence.innerHTML = '';
+            boxInformation.innerHTML = '';
+        });
+
+        socket.on('sentence', (data) => {
+            let isiSentence = '';
+
+            data.sentence.forEach(element => {
+                isiSentence += `
+                    <button type="button" onclick="informasi('${data.char}', '${data.word}', '${element}', this)" class="btn btn-sentence btn-outline-success m-1">${element}</button>
+                `;
+            });
+
+            boxSentence.innerHTML = isiSentence;
+            boxInformation.innerHTML = '';
+        });
+
+        socket.on('information', (data) => {
+            let isi = `
+                <div class="row p-3">
+                    <div class="col-md-6 mb-3">
+                        <h6 class="fw-bold">
+                            <span class="text-muted">
+                                <i class="fa-solid fa-book fa-2x"></i>
+                            </span>
+                            <span class="text-muted" style="font-size: 20px;"> Informasi</span>
+                        </h6>
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <p>${data.teks}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <h6 class="fw-bold">
+                            <span class="text-muted">
+                                <i class="fa-solid fa-camera-retro fa-2x"></i>
+                            </span>
+                            <span class="text-muted" style="font-size: 20px;"> Foto</span>
+                        </h6>
+                        <div class="card shadow">
+                            <div class="card-body">
+                                <img class="image shadow" src="/images/${data.foto}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-bold">
+                        <span class="text-muted">
+                            <i class="fa-solid fa-video fa-2x"></i>
+                        </span>
+                        <span class="text-muted" style="font-size: 20px;"> Video</span>
+                    </h6>
+                    <div class="card shadow">
+                        <div class="card-body">
+                            <video id="player" class="shadow" playsinline controls>
+                                <source src="/videos/${data.video}" type="video/mp4" />
+                            </video>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            boxInformation.innerHTML = isi;
+            new Plyr('#player');
+        });
+    </script>
+</body>
+
+</html>
